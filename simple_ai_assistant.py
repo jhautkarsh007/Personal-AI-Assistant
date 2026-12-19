@@ -21,6 +21,7 @@ messages = []
 #     }
 # )
 
+max_steps = 5
 
 while True:
     query=input("\nyou : ")
@@ -34,40 +35,48 @@ while True:
             "content": query
         }
     )
-    
-    response = client.chat.completions.create(
-        model=os.getenv("MODEL"),
-        messages=messages,
-        tools=TOOLS,
-    )
+    # chained tool calling OR Agent loop
+    for step in range(max_steps):
+        response = client.chat.completions.create(
+            model=os.getenv("MODEL"),
+            messages=messages,
+            tools=TOOLS,
+        )
 
-    msg = response.choices[0].message
-    if(msg.tool_calls):
+        msg = response.choices[0].message
+
+        if not msg.tool_calls:
+            break
+
         messages.append(msg)
 
         for tool_call in msg.tool_calls:
             func_name = tool_call.function.name
-            func_args = json.loads(tool_call.function.arguments or "{}")
+            func_args={}
 
-            fn = FUNCTION_NAME_TO_FUNCTION_MAP[func_name]
-            result = fn(**func_args)
+            try:
+                func_args = json.loads(tool_call.function.arguments or "{}")
+                fn = FUNCTION_NAME_TO_FUNCTION_MAP[func_name]
+                result = fn(**func_args)
+
+            except Exception as e:
+                result=f"Error while running {func_name}:{e}"
 
             messages.append({
                 "role": "tool",
                 "tool_call_id": tool_call.id,
                 "content": str(result),
             })
-
-        # 2nd call to LLM
-        response = client.chat.completions.create(
-            model=os.getenv("MODEL"),
-            messages=messages,
-        )
-
-        msg = response.choices[0].message
-
-
-
+    # this else runs when loop ends normally without break............ 
+    else:
+        # Ran out of steps. The model never gave the final answer...
+        fallback = " Sorry, I couldn't finish this within the given step limit"
+        messages.append({
+            "role":"assistant",
+            "content":fallback,
+        })
+        print("Assistant : ",fallback )
+        continue
     messages.append(
         {
             "role":"assistant",

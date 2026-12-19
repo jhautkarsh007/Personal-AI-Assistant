@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 import requests
 
@@ -9,6 +10,26 @@ def get_city_weather(city):
     response = requests.get(url, timeout=10)
     response.raise_for_status() #This will raise HTTPError if something goes wrong
     return response.text
+
+
+def get_user_city():
+    # Optional manual override in .env (e.g. USER_CITY=Pune)
+    override = os.getenv("USER_CITY")
+    if override:
+        return override.strip()
+
+    try:
+        resp = requests.get("https://ipinfo.io/json", timeout=5)
+        resp.raise_for_status()
+        data = resp.json()
+        city = data.get("city")
+        if city:
+            return city
+    except requests.RequestException:
+        pass
+
+    # Fallback if offline or rate-limited
+    return "Delhi"
 
 TOOLS = [
     {
@@ -36,9 +57,21 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_user_city",
+            "description": "Detects and returns the user's current city automatically.",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+            },
+        },
+    }
 ]
 
 FUNCTION_NAME_TO_FUNCTION_MAP = {
     "get_current_time" : get_current_time,
     "get_city_weather" : get_city_weather,
+    "get_user_city" : get_user_city,
 }
