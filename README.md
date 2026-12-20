@@ -12,13 +12,6 @@
 ![Qwen3](https://img.shields.io/badge/Model-qwen3:4b-6366f1?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)
 
-<br/>
-
-| Playlist | What it covers |
-|---|---|
-| ![YouTube](https://img.shields.io/badge/YouTube-FF0000?style=flat&logo=youtube&logoColor=white) [**AI Fundamentals**](https://www.youtube.com/watch?v=fMHGSx8B9gs&list=PLUqOqHuQynYk) | Tokens, embeddings, vector databases and RAG. Watch this first if the basics are new to you |
-| ![YouTube](https://img.shields.io/badge/YouTube-FF0000?style=flat&logo=youtube&logoColor=white) [**Advanced AI**](https://www.youtube.com/watch?v=f0HBW-47wwU&list=PLGSKQmIKK2zQ) | This project, built step by step |
-
 
 </div>
 
@@ -26,17 +19,12 @@
 
 ## 🚀 What is this?
 
-<img src="https://github.com/MAZHARMIK/Interview_DS_Algo/blob/master/codestorywithmik.png?raw=true" align="right" width="320"/>
-
 A **local AI agent built from scratch in Python**. It talks to a model running on [Ollama](https://ollama.com) through the OpenAI-compatible API, so there is **no paid key and no framework** hiding the logic.
 
 It remembers the conversation, **saves every chat to disk so you can resume it later**, follows a system prompt, streams its answers, and can use tools **in several steps**. It can also **answer from your own documents (RAG)**: it searches a small knowledge base, answers only from what it finds, cites the source, and says so when the documents do not contain the answer.
 
 The repo also has **standalone MCP servers** (built with FastMCP) that expose the same tools. The agent does not use them yet.
 
-> 🎬 Built as part of the **Advanced AI** series on [codestorywithMIK](https://www.youtube.com/@codestorywithMIK).
-
-> 📚 **New to AI?** Start with the [AI Fundamentals playlist](https://www.youtube.com/watch?v=fMHGSx8B9gs&list=PLUqOqHuQynYk) (tokens, embeddings, vector databases, RAG), then follow the [Advanced AI playlist](https://www.youtube.com/watch?v=f0HBW-47wwU&list=PLGSKQmIKK2zQ) where this project is built step by step.
 
 > [!NOTE]
 > 🌱 **Work in progress:** This project keeps evolving as the Advanced AI playlist moves ahead. RAG and saved chats are already inside the agent, and the videos also cover vector databases (Chroma) and MCP servers. Next on the list: turning the agent into an MCP client, so it can use those servers, and more tools.
@@ -446,26 +434,6 @@ python-ai-agent-ollama/
 - FastMCP changes between versions. The MCP examples were tested with `fastmcp` 4.2.6, so check the docs for your version.
 
 <br/>
-
-<div align="center">
-
-### 🙌 If this helped you, a ⭐ goes a long way. Thank you!
-
-[![YouTube](https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@codestorywithMIK)
-[![WhatsApp](https://img.shields.io/badge/WhatsApp_Channel-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://whatsapp.com/channel/0029Va6kVSjICVfiVdsHgi1A)
-[![Instagram](https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/codestorywithmik/)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/mazhar-imam-khan-95a34ab3/)
-
-<sub>Licensed under <a href="LICENSE">MIT</a></sub>
-
----
-
-## ☕ Support codestorywithMIK (No Pressure)
-
-Education here is **100% free and always will be.** 💙
-If the content helped you and you'd like to support the channel with a coffee:
-
-**UPI:** `imammazhar4@ybl`
 
 ---
 
