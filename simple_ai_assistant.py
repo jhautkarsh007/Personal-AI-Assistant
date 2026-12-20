@@ -1,8 +1,14 @@
+# standard libraries
+import os
+
+# third-party libraries
 from openai import OpenAI
 from dotenv import load_dotenv
-from tools import TOOLS,FUNCTION_NAME_TO_FUNCTION_MAP
-import os
-import json
+from types import SimpleNamespace
+
+# local libraries
+from tools import TOOLS, run_tool
+from Utilities.utilities import log
 
 load_dotenv() #by default looks for .env file 
 
@@ -23,8 +29,81 @@ messages = []
 
 max_steps = 5
 
+def built_tool_calls_payload(tool_calls):
+    # converts our collected tollcalss into dictonary format that the API expects inside an assistant message
+
+    payload=[]
+    for tool_call in tool_calls:
+        tool_call_dict={
+            "id":tool_call.id,
+            "type":"function",
+            "function":{
+                "name":tool_call.function.name,
+                "arguments":tool_call.function.arguments,
+            }
+        }
+        payload.append(tool_call_dict)
+
+    return payload
+
+def stream_chat(history):
+    stream = client.chat.completions.create(
+        model=os.getenv("MODEL"),
+        messages=history,
+        tools=TOOLS,
+        stream=True,
+    )
+
+    full_response = ""
+    calls = {}
+    label_printed = False
+
+    #Streaming started
+    try:
+        for chunk in stream:
+            if not chunk.choices:
+                continue
+
+            delta = chunk.choices[0].delta
+
+            #1. Content Streaming : Do we have message (content) from the LLM
+            if delta.content:
+                if not label_printed:
+                    print("🤖 Assistant: ", end="", flush=True)
+                    label_printed = True
+                print(delta.content, end="", flush=True)
+                full_response += delta.content
+
+            #2. Tool Calls
+            for tc in (delta.tool_calls or []):
+                obj = calls.setdefault(
+                    tc.index,
+                    SimpleNamespace(id=None, function=SimpleNamespace(name="", arguments="")),
+                )
+                if tc.id:
+                    obj.id = tc.id
+                if tc.function and tc.function.name:
+                    obj.function.name += tc.function.name
+                if tc.function and tc.function.arguments:
+                    obj.function.arguments += tc.function.arguments
+
+    except KeyboardInterrupt:
+        print("\n {Stopped By You}")
+        calls = {}
+    
+    if label_printed:
+        print()  # Move to the next line after the assistant's response
+
+    calls_list = []
+    for key in sorted(calls):
+        calls_list.append(calls[key])
+    
+    return full_response, calls_list
+
+
+# Chat loop start from here
 while True:
-    query=input("\nyou : ")
+    query=input("\n👦you : ")
 
     if query.lower() in ["exit","bye","quit","goodbye"]:
         break
@@ -35,38 +114,32 @@ while True:
             "content": query
         }
     )
+
     # chained tool calling OR Agent loop
     for step in range(max_steps):
-        response = client.chat.completions.create(
-            model=os.getenv("MODEL"),
-            messages=messages,
-            tools=TOOLS,
-        )
+        full_response,tool_calls = stream_chat(messages)
 
-        msg = response.choices[0].message
+        # msg = response.choices[0].message
 
-        if not msg.tool_calls:
+        if not tool_calls:
             break
 
-        messages.append(msg)
+        log(f"   Step {step+1}: model requested {len(tool_calls)} tool calls")
 
-        for tool_call in msg.tool_calls:
-            func_name = tool_call.function.name
-            func_args={}
+        messages.append({
+            "role":"assistant",
+            "content": full_response,
+            "tool_calls": built_tool_calls_payload(tool_calls)
+        })
 
-            try:
-                func_args = json.loads(tool_call.function.arguments or "{}")
-                fn = FUNCTION_NAME_TO_FUNCTION_MAP[func_name]
-                result = fn(**func_args)
-
-            except Exception as e:
-                result=f"Error while running {func_name}:{e}"
-
+        for tool_call in tool_calls:
+            result = run_tool(tool_call)
             messages.append({
                 "role": "tool",
                 "tool_call_id": tool_call.id,
                 "content": str(result),
             })
+
     # this else runs when loop ends normally without break............ 
     else:
         # Ran out of steps. The model never gave the final answer...
@@ -75,12 +148,5 @@ while True:
             "role":"assistant",
             "content":fallback,
         })
-        print("Assistant : ",fallback )
+        print("🤖 Assistant : ",fallback )
         continue
-    messages.append(
-        {
-            "role":"assistant",
-            "content": msg.content
-        }
-    )
-    print("Assistant : ",msg.content)
