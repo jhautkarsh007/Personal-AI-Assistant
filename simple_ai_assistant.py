@@ -12,6 +12,7 @@ from Utilities.utilities import log
 
 load_dotenv() #by default looks for .env file 
 
+# connection to ll model
 client = OpenAI(
     base_url=os.getenv("BASE_URL"),
     api_key=os.getenv("API_KEY")
@@ -29,8 +30,8 @@ messages = []
 
 max_steps = 5
 
+# converts our collected tollcalss into dictonary format that the API expects inside an assistant message
 def built_tool_calls_payload(tool_calls):
-    # converts our collected tollcalss into dictonary format that the API expects inside an assistant message
 
     payload=[]
     for tool_call in tool_calls:
@@ -46,6 +47,7 @@ def built_tool_calls_payload(tool_calls):
 
     return payload
 
+# function for chat streaming
 def stream_chat(history):
     stream = client.chat.completions.create(
         model=os.getenv("MODEL"),
@@ -80,6 +82,7 @@ def stream_chat(history):
                     tc.index,
                     SimpleNamespace(id=None, function=SimpleNamespace(name="", arguments="")),
                 )
+                # id comes in single pass
                 if tc.id:
                     obj.id = tc.id
                 if tc.function and tc.function.name:
@@ -103,50 +106,54 @@ def stream_chat(history):
 
 # Chat loop start from here
 while True:
-    query=input("\n👦you : ")
+    try:
+        query=input("\n👦you : ")
 
-    if query.lower() in ["exit","bye","quit","goodbye"]:
-        break
-
-    messages.append(
-        {
-            "role":"user",
-            "content": query
-        }
-    )
-
-    # chained tool calling OR Agent loop
-    for step in range(max_steps):
-        full_response,tool_calls = stream_chat(messages)
-
-        # msg = response.choices[0].message
-
-        if not tool_calls:
+        if query.lower() in ["exit","bye","quit","goodbye"]:
             break
 
-        log(f"   Step {step+1}: model requested {len(tool_calls)} tool calls")
+        messages.append(
+            {
+                "role":"user",
+                "content": query
+            }
+        )
 
-        messages.append({
-            "role":"assistant",
-            "content": full_response,
-            "tool_calls": built_tool_calls_payload(tool_calls)
-        })
+        # chained tool calling OR Agent loop
+        for step in range(max_steps):
+            full_response,tool_calls = stream_chat(messages)
 
-        for tool_call in tool_calls:
-            result = run_tool(tool_call)
+            # msg = response.choices[0].message
+
+            if not tool_calls:
+                break
+
+            log(f"   Step {step+1}: model requested {len(tool_calls)} tool calls")
+
             messages.append({
-                "role": "tool",
-                "tool_call_id": tool_call.id,
-                "content": str(result),
+                "role":"assistant",
+                "content": full_response,
+                "tool_calls": built_tool_calls_payload(tool_calls)
             })
 
-    # this else runs when loop ends normally without break............ 
-    else:
-        # Ran out of steps. The model never gave the final answer...
-        fallback = " Sorry, I couldn't finish this within the given step limit"
-        messages.append({
-            "role":"assistant",
-            "content":fallback,
-        })
-        print("🤖 Assistant : ",fallback )
-        continue
+            for tool_call in tool_calls:
+                result = run_tool(tool_call)
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,
+                    "content": str(result),
+                })
+
+        # this else runs when loop ends normally without break............ 
+        else:
+            # Ran out of steps. The model never gave the final answer...
+            fallback = " Sorry, I couldn't finish this within the given step limit"
+            messages.append({
+                "role":"assistant",
+                "content":fallback,
+            })
+            print("🤖 Assistant : ",fallback )
+            continue
+    except KeyboardInterrupt:
+        print("\n\033[91m   Sorry Time To Leave \033[0m")
+        break
