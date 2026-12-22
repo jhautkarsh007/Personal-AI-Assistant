@@ -25,9 +25,9 @@ def cosine_similarity(A, B):
     norm_b = numpy.linalg.norm(B)
     return dot_prod / (norm_a * norm_b)
 
-text1 = "Python"
-text2 = "Snake"
-text3 = "Apple"
+text1 = "Python is a programming language"
+text2 = "Python is used to write AI related code snippets"
+text3 = "I love drinking tea every morning"
 
 embedding1 = get_embedding(text1)
 embedding2 = get_embedding(text2)
@@ -38,7 +38,7 @@ similarity11 = cosine_similarity(embedding1,embedding1)
 similarity13 = cosine_similarity(embedding1,embedding3)
 similarity23 = cosine_similarity(embedding2,embedding3)
 
-print(f"{similarity11:.2f}")
-print(f"{similarity12:.2f}")
-print(f"{similarity13:.2f}")
-print(f"{similarity23:.2f}")
+print(f"{similarity11}")
+print(f"{similarity12}")
+print(f"{similarity13}")
+print(f"{similarity23}")
