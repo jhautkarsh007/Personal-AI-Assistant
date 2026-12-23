@@ -8,7 +8,7 @@ import requests
 
 # local libraries
 from Utilities.utilities import log
-from rag import search
+from search_chromedb import search
 
 def get_current_time():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -40,12 +40,12 @@ def get_user_city():
     return "Delhi"
 
 def search_knowledge_base(query):
-    results = search(query, top_k=2)
+    results = search(query, 2)
 
     # Debug Mode
-    log(f"📚 Knowledge base search: {query}")
-    for r in results:
-        log(f"   {r['score']:.2f} - {r['source']} #{r['chunk_id']}")
+    # log(f"📚 Knowledge base search: {query}")
+    # for r in results:
+    #     log(f"   {r['source']} #{r['chunk_id']}")
 
     blocks = []
     for r in results:
