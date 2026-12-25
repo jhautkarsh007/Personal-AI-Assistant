@@ -9,6 +9,7 @@ from types import SimpleNamespace
 # local libraries
 from tools import TOOLS, run_tool
 from Utilities.utilities import log
+from memory import list_chat,load_chat,save_chat
 
 load_dotenv() #by default looks for .env file 
 
@@ -34,6 +35,7 @@ SYSTEM_MESSAGE = {
 }
 
 messages = [SYSTEM_MESSAGE]
+chat_file_path = None   
 
 max_steps = 5
 
@@ -99,6 +101,7 @@ def stream_chat(history):
 
     except KeyboardInterrupt:
         print("\n {Stopped By You}")
+        chat_file_path = save_chat(chat_file_path,messages[1:])
         calls = {}
     
     if label_printed:
@@ -111,6 +114,30 @@ def stream_chat(history):
     return full_response, calls_list
 
 
+# Print the saved chats as a numbered list
+def show_chats(chats):
+    chat_number = 1
+    for chat in chats:
+        title = chat["title"]
+        count = chat["count"]
+        updated = chat["updated"]
+
+        print(f"{chat_number}. {title} - {count} messages (Last updated: {updated})")
+        chat_number += 1
+
+# Before starting the chat, offer the user to resume the last chat
+existing_chat = list_chat()
+if existing_chat:
+    last_chat=existing_chat[0]
+    answer=input(f"Continue your last chat {last_chat["title"]}? y/n : ")
+    if answer=='y':
+        data = load_chat(last_chat["path"])
+        if data is not None:
+            messages = [SYSTEM_MESSAGE] + data["messages"]
+            chat_file_path=last_chat["path"]
+            print(f"Resumed: {last_chat["title"]}")
+
+
 # Chat loop start from here
 while True:
     try:
@@ -118,6 +145,52 @@ while True:
 
         if query.lower() in ["exit","bye","quit","goodbye"]:
             break
+
+        # Now, user can also give commands like /new , /chats, /resume, /NEW, /CHATS, /RESUME
+        command = query.strip().lower()
+
+        if command == "/new":
+            messages = [SYSTEM_MESSAGE]
+            chat_file_path = None
+            print("Started a new chat. The old one is still saved.")
+            continue
+
+        if command == "/chats":
+            chats = list_chat()
+            if chats:
+                show_chats(chats)
+            else:
+                print("No saved chats yet.")
+            continue
+
+        if command == "/resume":
+            chats = list_chat()
+            if not chats:
+                print("No chats to resume.")
+                continue
+
+            show_chats(chats)
+            choice = input("Enter the Chat number to resume (Press Enter to cancel): ")
+            choice = choice.strip()
+
+            if not choice:
+                continue
+
+            if not choice.isdigit() or not (1 <= int(choice) <= len(chats)):
+                print("Cancelled. Invalid Choice.")
+                continue
+
+            picked_chat = chats[int(choice) - 1]
+            data = load_chat(picked_chat["path"])
+            if data is None:
+                print("That chat could not be loaded.")
+                continue
+
+            messages = [SYSTEM_MESSAGE] + data["messages"]
+            chat_file_path = picked_chat["path"]
+            print(f"Resumed: {picked_chat['title']} ({len(data['messages'])} messages)")
+            continue
+
 
         messages.append(
             {
@@ -160,7 +233,9 @@ while True:
                 "content":fallback,
             })
             print("🤖 Assistant : ",fallback )
+            chat_file_path = save_chat(chat_file_path,messages[1:])
             continue
     except KeyboardInterrupt:
         print("\n\033[91m   Sorry Time To Leave \033[0m")
+        chat_file_path = save_chat(chat_file_path,messages[1:])
         break
