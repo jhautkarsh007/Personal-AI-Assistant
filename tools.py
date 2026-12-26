@@ -59,6 +59,22 @@ def search_knowledge_base(query):
 
     return "\n\n".join(blocks)
 
+
+def convert_currency(amount, from_currency, to_currency):
+    from_currency = from_currency.upper().strip()
+    to_currency = to_currency.upper().strip()
+
+    if from_currency == to_currency:
+        return f"{amount} {from_currency} = {amount} {to_currency}"
+
+    url = "https://api.frankfurter.app/latest"
+    params = {"amount": amount, "from": from_currency, "to": to_currency}
+    resp = requests.get(url, params=params, timeout=10)
+    resp.raise_for_status()
+
+    converted = resp.json()["rates"][to_currency]
+    return f"{amount} {from_currency} = {converted:.2f} {to_currency}"
+
 TOOLS = [
     {
         "type" : "function",
@@ -115,6 +131,31 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "convert_currency",
+            "description": "Converts an amount from one currency to another using live exchange rates (e.g., USD to INR).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "amount": {
+                        "type": "number",
+                        "description": "The numeric amount to convert.",
+                    },
+                    "from_currency": {
+                        "type": "string",
+                        "description": "3-letter source currency code (e.g., 'USD', 'EUR', 'INR').",
+                    },
+                    "to_currency": {
+                        "type": "string",
+                        "description": "3-letter target currency code (e.g., 'INR', 'USD', 'GBP').",
+                    },
+                },
+                "required": ["amount", "from_currency", "to_currency"],
+            },
+        },
+    },
 ]
 
 def run_tool(tool_call):
@@ -138,5 +179,5 @@ FUNCTION_NAME_TO_FUNCTION_MAP = {
     "get_city_weather" : get_city_weather,
     "get_user_city" : get_user_city,    
     "search_knowledge_base" : search_knowledge_base,
-
+    "convert_currency": convert_currency,
 }
